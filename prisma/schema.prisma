@@ -1,0 +1,92 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String   @id @default(cuid())
+  email         String   @unique
+  name          String?
+  password      String   // Hashed password
+  isActive      Boolean  @default(true)
+  lastLoginAt   DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  
+  // Relations
+  conversations  Conversation[]
+  healthProfiles HealthProfile[]
+  sessions       Session[]
+}
+
+model Conversation {
+  id          String   @id @default(cuid())
+  userId      String
+  title       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relations
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages    Message[]
+}
+
+model Message {
+  id            String   @id @default(cuid())
+  conversationId String
+  content       String
+  role          String   // 'user' or 'assistant'
+  createdAt     DateTime @default(now())
+  
+  // Relations
+  conversation  Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+}
+
+model HealthProfile {
+  id          String   @id @default(cuid())
+  userId      String
+  age         Int?
+  gender      String?
+  height      Float?   // in cm
+  weight      Float?   // in kg
+  conditions  String?  // JSON string of health conditions
+  medications String?  // JSON string of medications
+  allergies   String?  // JSON string of allergies
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relations
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model HealthTopic {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  category    String   // e.g., 'nutrition', 'exercise', 'mental health', etc.
+  keywords    String?  // JSON string of related keywords
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  
+  // Relations
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
